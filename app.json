@@ -1,15 +1,23 @@
 {
   "expo": {
-    "name": "app",
-    "slug": "app",
+    "name": "Dolap",
+    "slug": "dolap",
+    "scheme": "dolap",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF7F5"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "app.dolap.wardrobe"
     },
     "android": {
+      "package": "app.dolap.wardrobe",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -20,6 +28,32 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kıyafet fotoğraflarını dolabına eklemek için galerine erişmemiz gerekiyor.",
+          "cameraPermission": "Kıyafetlerinin fotoğrafını çekebilmek için kameraya erişmemiz gerekiyor."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Bulunduğun yerin hava durumuna göre kombin önerebilmek için konumuna erişmemiz gerekiyor."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#D6336C"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
