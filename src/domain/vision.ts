@@ -138,24 +138,21 @@ function crossings(profile: number[], minAmp: number): number {
   return n;
 }
 
-// ---------------------------------------------------------------------------
-// Ana analiz
-// ---------------------------------------------------------------------------
-const BG_DIST = 16; // arka plandan bu kadar farklı piksel = parça
-const MIN_REGION = 200; // pikselden az ise güvenilmez
-const SMOOTH_MAX = 0.015;
-const LIGHT_MAX = 0.035;
+interface Segmentation {
+  labs: Lab[];
+  region: Uint8Array;
+  confFactor: number;
+  /** Merkez dikdörtgenine düşüldü: gerçek bir parça sınırı yok. */
+  usedFallback: boolean;
+  /** Arka plandan farklı piksellerin oranı */
+  fgFraction: number;
+}
 
-export function analyzeImage(img: RgbaImage): GarmentAnalysis {
+/** Kıyafeti arka plandan ayırır: çerçeveden arka plan rengi, beyaz dengesi, boşluk kapama, delik doldurma. */
+function segment(img: RgbaImage, notes: string[]): Segmentation {
   const { width: w, height: h, data } = img;
   const n = w * h;
-  const notes: string[] = [];
-  const unusable: GarmentAnalysis = {
-    usable: false, color: 'siyah', secondaryColor: null, colorConfidence: 0, pattern: 'duz', patternConfidence: 0,
-    wrinkle: 'unknown', wrinkleScore: 0, wrinkleConfidence: 0, notes: ['Fotoğraf analiz edilemedi.'],
-  };
-  if (w < 16 || h < 16) return unusable;
-
+  let usedFallback = false;
   // 1) Arka plan: çerçeve pikselleri
   const ring: number[][] = [];
   const ringIdx: number[] = [];
@@ -213,10 +210,12 @@ export function analyzeImage(img: RgbaImage): GarmentAnalysis {
   const frac = fgCount / n;
   if (ringSpread >= 14) {
     region = centerRegion();
+    usedFallback = true;
     confFactor = 0.6;
     notes.push('Arka plan düz değil; düz bir zeminde çekersen tahmin daha doğru olur.');
   } else if (frac < 0.06) {
     region = centerRegion();
+    usedFallback = true;
     confFactor = 0.85;
     notes.push('Parça arka planla aynı tonda ya da kadrajı dolduruyor; renk orta bölgeden okundu.');
   } else {
@@ -258,6 +257,29 @@ export function analyzeImage(img: RgbaImage): GarmentAnalysis {
     for (let i = 0; i < n; i++) region[i] = reached[i] ? 0 : 1;
     if (frac > 0.92) confFactor = 0.8;
   }
+
+  return { labs, region, confFactor, usedFallback, fgFraction: frac };
+}
+
+// ---------------------------------------------------------------------------
+// Ana analiz
+// ---------------------------------------------------------------------------
+const BG_DIST = 16; // arka plandan bu kadar farklı piksel = parça
+const MIN_REGION = 200; // pikselden az ise güvenilmez
+const SMOOTH_MAX = 0.015;
+const LIGHT_MAX = 0.035;
+
+export function analyzeImage(img: RgbaImage): GarmentAnalysis {
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  const notes: string[] = [];
+  const unusable: GarmentAnalysis = {
+    usable: false, color: 'siyah', secondaryColor: null, colorConfidence: 0, pattern: 'duz', patternConfidence: 0,
+    wrinkle: 'unknown', wrinkleScore: 0, wrinkleConfidence: 0, notes: ['Fotoğraf analiz edilemedi.'],
+  };
+  if (w < 16 || h < 16) return unusable;
+
+  const { labs, region, confFactor } = segment(img, notes);
 
   const idx: number[] = [];
   for (let i = 0; i < n; i++) if (region[i]) idx.push(i);
