@@ -13,6 +13,10 @@ const item = (p: Partial<Item> & Pick<Item, 'category' | 'color'>): Item => ({
   style: 'gunluk',
   warmth: 2,
   seasons: ['ilkbahar', 'yaz', 'sonbahar', 'kis'],
+  fit: null,
+  garmentLength: null,
+  sleeve: null,
+  fabric: null,
   status: 'clean',
   photoUri: null,
   favorite: false,
@@ -157,5 +161,40 @@ describe('hava durumu ve kombin üretimi', () => {
     expect(d.tempC).toBeCloseTo(5.6);
     expect(weatherAdvice(d).join(' ')).toMatch(/şemsiye/);
     expect(weatherLabel(0)).toBe('Açık');
+  });
+});
+
+describe('kalıp ve kumaş kuralları', () => {
+  it('bol üst + bol alt, bol üst + dar alttan düşük puan alır', () => {
+    const shoes = item({ category: 'shoes', color: 'beyaz' });
+    const topB = item({ category: 'top', color: 'beyaz', fit: 'bol' });
+    const botB = item({ category: 'bottom', color: 'siyah', fit: 'bol' });
+    const botD = item({ category: 'bottom', color: 'siyah', fit: 'dar' });
+    const a = generateOutfits([topB, botB, shoes], {}, 1)[0];
+    const b = generateOutfits([topB, botD, shoes], {}, 1)[0];
+    expect(a.score).toBeLessThan(b.score);
+  });
+  it('uzun üst + uzun alt puan kırar', () => {
+    const shoes = item({ category: 'shoes', color: 'beyaz' });
+    const top = item({ category: 'top', color: 'beyaz', garmentLength: 'uzun' });
+    const long = item({ category: 'bottom', color: 'siyah', garmentLength: 'uzun' });
+    const mid = item({ category: 'bottom', color: 'siyah', garmentLength: 'orta' });
+    expect(generateOutfits([top, long, shoes], {}, 1)[0].score).toBeLessThan(generateOutfits([top, mid, shoes], {}, 1)[0].score);
+  });
+  it('sıcakta triko, soğukta keten cezalandırılır', () => {
+    const hotW = { tempC: 31, minC: 24, maxC: 34, rainChance: 0, windKmh: 5, code: 0, label: 'Açık', date: '2026-07-01' };
+    const coldW = { tempC: 5, minC: 2, maxC: 8, rainChance: 0, windKmh: 5, code: 3, label: 'Kapalı', date: '2026-12-01' };
+    const bottom = item({ category: 'bottom', color: 'jean' });
+    const shoes = item({ category: 'shoes', color: 'beyaz' });
+    const knit = item({ category: 'top', color: 'bej', fabric: 'triko', warmth: 1 });
+    const cotton = item({ category: 'top', color: 'bej', fabric: 'pamuk', warmth: 1 });
+    expect(generateOutfits([knit, bottom, shoes], { weather: hotW }, 1)[0].score).toBeLessThan(
+      generateOutfits([cotton, bottom, shoes], { weather: hotW }, 1)[0].score,
+    );
+    const linen = item({ category: 'top', color: 'bej', fabric: 'keten', warmth: 4 });
+    const wool = item({ category: 'top', color: 'bej', fabric: 'yun', warmth: 4 });
+    expect(generateOutfits([linen, bottom, shoes], { weather: coldW }, 1)[0].score).toBeLessThan(
+      generateOutfits([wool, bottom, shoes], { weather: coldW }, 1)[0].score,
+    );
   });
 });

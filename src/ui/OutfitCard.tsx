@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { RankedOutfit } from '@/domain/outfits';
 import type { Item } from '@/domain/types';
-import { Button, Card, Muted, Thumb } from './components';
+import { Button, Card, Chip, Muted, Thumb } from './components';
+import { Mannequin } from './Mannequin';
 import { radius, space, useTheme } from './theme';
 
 /** Puan rozeti: yüksek puan yeşil, orta sarı. */
@@ -58,13 +60,18 @@ export function OutfitCard({
   title?: string;
 }) {
   const t = useTheme();
+  const [view, setView] = useState<'parcalar' | 'manken'>('parcalar');
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>{title ?? 'Kombin'}</Text>
         <ScoreBadge score={outfit.score} />
       </View>
-      <PieceRow items={outfit.items} />
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <Chip label="Parçalar" selected={view === 'parcalar'} onPress={() => setView('parcalar')} />
+        <Chip label="Manken" selected={view === 'manken'} onPress={() => setView('manken')} />
+      </View>
+      {view === 'manken' ? <Mannequin items={outfit.items} /> : <PieceRow items={outfit.items} />}
       <View style={{ gap: 4 }}>
         {outfit.reasons.slice(0, 3).map((r) => (
           <View key={r} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>

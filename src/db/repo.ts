@@ -27,6 +27,10 @@ interface ItemRow {
   style: Item['style'];
   warmth: number;
   seasons: string;
+  fit: Item['fit'];
+  garment_length: Item['garmentLength'];
+  sleeve: Item['sleeve'];
+  fabric: Item['fabric'];
   status: Status;
   photo_uri: string | null;
   favorite: number;
@@ -55,6 +59,10 @@ const toItem = (r: ItemRow): Item => ({
   style: r.style,
   warmth: r.warmth,
   seasons: parseSeasons(r.seasons),
+  fit: r.fit ?? null,
+  garmentLength: r.garment_length ?? null,
+  sleeve: r.sleeve ?? null,
+  fabric: r.fabric ?? null,
   status: r.status,
   photoUri: r.photo_uri,
   favorite: r.favorite === 1,
@@ -86,8 +94,9 @@ export async function insertItem(input: NewItem, id: string = randomUUID()): Pro
   const db = await getDb();
   const ts = nowIso();
   await db.runAsync(
-    `INSERT INTO items (id, name, category, color, pattern, style, warmth, seasons, status, photo_uri, favorite, notes, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO items (id, name, category, color, pattern, style, warmth, seasons, fit, garment_length, sleeve, fabric,
+       status, photo_uri, favorite, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     input.name.trim(),
     input.category,
@@ -96,6 +105,10 @@ export async function insertItem(input: NewItem, id: string = randomUUID()): Pro
     input.style,
     input.warmth,
     JSON.stringify(input.seasons),
+    input.fit ?? null,
+    input.garmentLength ?? null,
+    input.sleeve ?? null,
+    input.fabric ?? null,
     input.status,
     input.photoUri,
     input.favorite ? 1 : 0,
@@ -111,6 +124,7 @@ export async function updateItem(id: string, input: NewItem): Promise<void> {
   const db = await getDb();
   await db.runAsync(
     `UPDATE items SET name = ?, category = ?, color = ?, pattern = ?, style = ?, warmth = ?, seasons = ?,
+       fit = ?, garment_length = ?, sleeve = ?, fabric = ?,
        status = ?, photo_uri = ?, favorite = ?, notes = ?, updated_at = ? WHERE id = ?`,
     input.name.trim(),
     input.category,
@@ -119,6 +133,10 @@ export async function updateItem(id: string, input: NewItem): Promise<void> {
     input.style,
     input.warmth,
     JSON.stringify(input.seasons),
+    input.fit ?? null,
+    input.garmentLength ?? null,
+    input.sleeve ?? null,
+    input.fabric ?? null,
     input.status,
     input.photoUri,
     input.favorite ? 1 : 0,

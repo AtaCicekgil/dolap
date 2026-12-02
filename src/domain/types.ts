@@ -6,6 +6,11 @@ export type Style = 'spor' | 'gunluk' | 'is' | 'sik';
 
 export type Pattern = 'duz' | 'cizgili' | 'kareli' | 'cicekli' | 'desenli';
 
+export type Fit = 'dar' | 'normal' | 'bol';
+export type GarmentLength = 'kisa' | 'orta' | 'uzun';
+export type Sleeve = 'kolsuz' | 'kisa' | 'uzun';
+export type Fabric = 'pamuk' | 'keten' | 'yun' | 'triko' | 'denim' | 'deri' | 'saten' | 'sentetik';
+
 export type Season = 'ilkbahar' | 'yaz' | 'sonbahar' | 'kis';
 
 export type ColorKey =
@@ -23,6 +28,11 @@ export interface Item {
   /** 1 (çok ince) – 5 (çok kalın) */
   warmth: number;
   seasons: Season[];
+  /** Ayrıntılı kıyafet kartı (isteğe bağlı) */
+  fit: Fit | null;
+  garmentLength: GarmentLength | null;
+  sleeve: Sleeve | null;
+  fabric: Fabric | null;
   status: Status;
   photoUri: string | null;
   favorite: boolean;
@@ -35,9 +45,9 @@ export interface Item {
 
 export type NewItem = Omit<
   Item,
-  'id' | 'wornCount' | 'wornSinceWash' | 'lastWornAt' | 'createdAt' | 'favorite' | 'notes'
+  'id' | 'wornCount' | 'wornSinceWash' | 'lastWornAt' | 'createdAt' | 'favorite' | 'notes' | 'fit' | 'garmentLength' | 'sleeve' | 'fabric'
 > &
-  Partial<Pick<Item, 'favorite' | 'notes'>>;
+  Partial<Pick<Item, 'favorite' | 'notes' | 'fit' | 'garmentLength' | 'sleeve' | 'fabric'>>;
 
 /** Satın alınabilecek hayali parça (eksik analizi için). */
 export interface CandidateItem {
@@ -55,7 +65,8 @@ export interface CandidateItem {
 export type Piece = Pick<
   Item,
   'category' | 'color' | 'pattern' | 'style' | 'warmth' | 'seasons'
-> & { id: string; name: string };
+> &
+  Partial<Pick<Item, 'fit' | 'garmentLength' | 'sleeve' | 'fabric'>> & { id: string; name: string };
 
 export interface Outfit {
   /** Elbise ya da [üst, alt] */
@@ -120,6 +131,17 @@ export const SEASON_LABEL: Record<Season, string> = {
   sonbahar: 'Sonbahar',
   kis: 'Kış',
 };
+
+export const FIT_LABEL: Record<Fit, string> = { dar: 'Dar', normal: 'Normal', bol: 'Bol / oversize' };
+export const LENGTH_LABEL: Record<GarmentLength, string> = { kisa: 'Kısa', orta: 'Orta', uzun: 'Uzun' };
+export const SLEEVE_LABEL: Record<Sleeve, string> = { kolsuz: 'Kolsuz', kisa: 'Kısa kollu', uzun: 'Uzun kollu' };
+export const FABRIC_LABEL: Record<Fabric, string> = {
+  pamuk: 'Pamuk', keten: 'Keten', yun: 'Yün', triko: 'Triko', denim: 'Denim', deri: 'Deri', saten: 'Saten', sentetik: 'Sentetik',
+};
+export const ALL_FITS: Fit[] = ['dar', 'normal', 'bol'];
+export const ALL_LENGTHS: GarmentLength[] = ['kisa', 'orta', 'uzun'];
+export const ALL_SLEEVES: Sleeve[] = ['kolsuz', 'kisa', 'uzun'];
+export const ALL_FABRICS: Fabric[] = ['pamuk', 'keten', 'yun', 'triko', 'denim', 'deri', 'saten', 'sentetik'];
 
 export const ALL_SEASONS: Season[] = ['ilkbahar', 'yaz', 'sonbahar', 'kis'];
 export const ALL_CATEGORIES: Category[] = ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'bag', 'accessory'];

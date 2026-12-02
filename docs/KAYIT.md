@@ -16,6 +16,10 @@ Yeni kayıtlar **en üste değil ilgili bölümün sonuna** eklenir. Sır (anaht
 | K8 | 2026-11-29 | Bildirimler yerel planlama ile (sunucu push yok) | Arka uç olmadan çalışsın. Sınır: uygulama açılınca planlanır (R5). |
 | K9 | 2026-11-29 | Paket sürümleri `node_modules/expo/bundledNativeModules.json` dosyasından alındı | `expo install` `api.expo.dev`'e ihtiyaç duyuyor, bulut ortamında engelli. Ağ ayarı genişletilmedi. |
 | K10 | 2026-12-02 | Sorumluluk Claude'da; durum/plan/kayıt bu klasörde tutulur | Ata'nın talimatı. |
+| K11 | 2026-12-02 | **Ücretli API yok.** Fotoğraf tanıma tamamen cihazda, ücretsiz yöntemlerle. Claude-tabanlı `analyze-garment` fonksiyonu depoda KULLANILMADAN kalır, en sonda kaldırılır | Ata: "api ile çok fazla maliyet çıkar, api ile yaptıramayız"; "şu anlık proje dosyasında tut, en son kaldırırız". Sonuç: A5 (fotoğraf Claude'a gider mi) kapandı: fotoğraf cihazdan çıkmaz. |
+| K12 | 2026-12-02 | **OlguDB ve Olgu Temizlik projelerine asla dokunulmaz** (ne fonksiyon, ne tablo, ne gizli anahtar) | Ata'nın açık yasağı. |
+| K13 | 2026-12-02 | Kıyafet "modellemesi": ayrıntı kartı (kalıp/boy/kol/kumaş) + manken görünümü yapıldı; sanal deneme ertelendi | Ata üçünü de istedi; sanal deneme ücretsiz/cihaz içi gerçekçi çözüm olmadığı için K11 ile çelişir. |
+| K14 | 2026-12-02 | Kırışıklık tek renkli parçada, parlaklık dalgalanmasının enerjisiyle tahmin edilir; güven ≤ 0.5, düşük güvende zorla değiştirme yok | Işık/gölge yanıltabilir; yanlış alarmı sınırlamak için. |
 
 ## Olaylar ve dersler
 | Tarih | Olay | Sonuç / ders |
@@ -24,8 +28,13 @@ Yeni kayıtlar **en üste değil ilgili bölümün sonuna** eklenir. Sır (anaht
 | 2026-11-29 | Şablon `LICENSE` dosyası yanlışlıkla silindi | `git checkout` ile geri alındı. |
 | 2026-11-29 | `supabase/` (Deno) dosyası eklenince `tsc` bozuldu; "temiz" denmişti | 2026-12-02'de `supabase` denetimden çıkarıldı (`4032df8`). Ders: dosya ekledikten sonra denetimi yeniden çalıştır. |
 | 2026-11-29 | `olgu2` geri yükleme reddedildi (ücretsiz proje sınırı) | Bkz. K4. Başka projeler duraklatılmadı. |
+| 2026-12-02 | Sentetik testte çok kırışık tek renkli parça "desenli" sanıldı ve kırışıklık ölçülmedi | Desen kararına ton (hue) şartı eklendi; regresyon testi yazıldı. |
+| 2026-12-02 | Beyaz çizgili parça beyaz zeminde "düz" çıktı (çizgiler arka plan sayıldı) | İnce boşlukları parçaya katan kapama adımı eklendi; test yazıldı. |
+| 2026-12-02 | Web sürümü `expo-sqlite` wasm dosyası yüzünden derlenmedi | Web hedef değil; mankeni görmek için geçici bir giriş noktası kullanılıp silindi. `react-native-web`, `react-dom`, `@expo/metro-runtime` yalnızca `node_modules`'te (kayıtlı bağımlılık değil). |
 
 ## Değişiklik günlüğü
+- **2026-12-02** — Fotoğraftan renk/desen/kırışıklık tahmini (cihazda), ayrıntılı kıyafet kartı + DB v2, kalıp/kumaş kuralları, manken görünümü; testler 18→37. (commit: bkz. `git log`)
+- **2026-12-02** `3b0fd6f` — `docs/` klasörü ve proje kaydı kuralı.
 - **2026-12-02** `4032df8` — `tsconfig`: `supabase/` tip denetiminden çıkarıldı. `docs/` klasörü eklendi (DURUM, PLAN, KAYIT).
 - **2026-11-29** `00b0cc3` — İlk sürüm: tüm ekranlar, kombin motoru + testler, yerel veritabanı, hava/bildirim servisleri, Supabase şeması ve Edge Function taslağı.
 - **2026-11-29** `5eca191` — Expo şablonunun ilk commit'i.
@@ -41,7 +50,7 @@ Yeni kayıtlar **en üste değil ilgili bölümün sonuna** eklenir. Sır (anaht
 | Ne | Neden | Durum |
 |---|---|---|
 | Supabase projesi | Hesap, senkron, fotoğraf | Beklemede (K4) |
-| Anthropic API anahtarı | Fotoğraftan tanıma | Gerekli değil, Aşama 2'de |
+| Anthropic API anahtarı | — | **Gerekli değil** (K11) |
 | Expo hesabı (EAS) | Geliştirme/üretim derlemesi | Gerekli değil, R1 olursa |
 | Apple Developer, Google Play hesabı | Mağaza yayını (ücretli) | Aşama 5 |
 
@@ -50,4 +59,5 @@ Yeni kayıtlar **en üste değil ilgili bölümün sonuna** eklenir. Sır (anaht
 - **A2** Hedef kitle yalnızca Türkçe mi, ileride çok dilli mi?
 - **A3** Marka: uygulama adı "Dolap" kesin mi (Türkiye'de aynı adla bilinen bir alışveriş uygulaması olabilir, yayın öncesi ad ve marka kontrolü gerekir), renk/ikon yönü?
 - **A4** Aşama 3'te hangi özellikler öncelikli?
-- **A5** Kullanıcı verisi için gizlilik beklentisi: fotoğraflar sunucuya yüklensin mi, yoksa yalnızca cihazda mı kalsın (otomatik tanıma fotoğrafı sunucuya/Claude'a gönderir)?
+- ~~A5~~ Kapandı (K11): tanıma cihazda; fotoğraf cihazdan çıkmıyor. Bulut yedekte fotoğrafların yüklenip yüklenmeyeceği Aşama 4'te yeniden sorulacak.
+- **A6** Sanal deneme (K13) için ücretli bir görüntü üretim servisi hiç düşünülmüyor mu, yoksa ileride küçük bir bütçe ayrılabilir mi?

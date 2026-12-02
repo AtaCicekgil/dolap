@@ -1,5 +1,6 @@
 // Fotoğraftan kıyafet özelliklerini çıkarır (kategori, renk, desen, tarz, kalınlık, mevsim).
-// Henüz DEPLOY EDİLMEDİ. Gerekli gizli anahtar: ANTHROPIC_API_KEY (Edge Function secret).
+// KULLANILMIYOR: ücretli API kullanılmayacağı için (docs/KAYIT.md K11) uygulama bu fonksiyonu çağırmaz,
+// dağıtılmadı ve hiçbir projeye kurulmayacak. En sonda silinecek.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 
 const CATEGORIES = ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'bag', 'accessory'];

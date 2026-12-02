@@ -36,6 +36,17 @@ export function pairScore(a: Piece, b: Piece): number {
 const sharesSeason = (pieces: Piece[]) =>
   pieces[0].seasons.some((s) => pieces.every((p) => p.seasons.includes(s)));
 
+/** Kalıp ve boy dengesi: bol+bol ve uzun+uzun orantıyı bozar; bol+dar denge kurar. */
+export function shapeAdjust(base: Piece[]): number {
+  if (base.length !== 2) return 0;
+  const [top, bottom] = base;
+  let d = 0;
+  if (top.fit === 'bol' && bottom.fit === 'bol') d -= 12;
+  else if ((top.fit === 'bol' && bottom.fit === 'dar') || (top.fit === 'dar' && bottom.fit === 'bol')) d += 3;
+  if (top.garmentLength === 'uzun' && bottom.garmentLength === 'uzun') d -= 8;
+  return d;
+}
+
 /** Dış giyim, çanta ve aksesuar mevsim ortaklığını bozmasın diye sadece çekirdek parçalar için. */
 function coreScore(base: Piece[], shoes: Piece): number {
   const parts = [...base, shoes];
@@ -50,7 +61,7 @@ function coreScore(base: Piece[], shoes: Piece): number {
       n++;
     }
   }
-  let s = total / n;
+  let s = total / n + shapeAdjust(base);
   const loud = new Set(parts.filter((p) => !COLORS[p.color].neutral).map((p) => p.color));
   if (loud.size > 2) s -= 22;
   const patterned = parts.filter((p) => p.pattern !== 'duz').length;
@@ -147,6 +158,16 @@ function weatherAdjust(
     reasons.push('Yağmurda açık ayakkabı uygun değil');
   }
   if (w.tempC < 10 && shoes.warmth <= 2) delta -= 10;
+
+  const fabrics = [...base, shoes, outerwear].filter(Boolean).map((p) => p!.fabric);
+  if (w.tempC < 12 && fabrics.includes('keten')) {
+    delta -= 8;
+    reasons.push('Keten bu havada yetersiz kalabilir');
+  }
+  if (w.tempC > 26 && (fabrics.includes('yun') || fabrics.includes('triko'))) {
+    delta -= 15;
+    reasons.push('Yün/triko bu sıcakta bunaltabilir');
+  }
   return delta;
 }
 

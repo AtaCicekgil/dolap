@@ -1,15 +1,23 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { COLORS, COLOR_KEYS } from '@/domain/colors';
 import {
   ALL_CATEGORIES,
+  ALL_FABRICS,
+  ALL_FITS,
+  ALL_LENGTHS,
   ALL_PATTERNS,
+  ALL_SLEEVES,
   ALL_SEASONS,
   ALL_STATUSES,
   ALL_STYLES,
   CATEGORY_LABEL,
+  FABRIC_LABEL,
+  FIT_LABEL,
+  LENGTH_LABEL,
   PATTERN_LABEL,
+  SLEEVE_LABEL,
   SEASON_LABEL,
   STATUS_LABEL,
   STYLE_LABEL,
@@ -17,6 +25,8 @@ import {
   type NewItem,
   type Season,
 } from '@/domain/types';
+import { AUTOFILL_MIN_CONFIDENCE, type GarmentAnalysis, type WrinkleLevel } from '@/domain/vision';
+import { analyzePhoto } from '@/services/analyze';
 import { PhotoPermissionError, pickAndStorePhoto, removePhoto, type PhotoSource } from '@/services/photos';
 import { Button, Card, Chip, ChipWrap, Muted, SectionTitle } from './components';
 import { radius, space, useTheme } from './theme';
@@ -45,6 +55,12 @@ export const emptyItem = (): NewItem => ({
 });
 
 const WARMTH_LABEL = ['', 'Çok ince', 'İnce', 'Orta', 'Kalın', 'Çok kalın'];
+const WRINKLE_LABEL: Record<WrinkleLevel, string> = {
+  smooth: 'pürüzsüz görünüyor',
+  light: 'hafif kırışık olabilir',
+  heavy: 'belirgin kırışık görünüyor',
+  unknown: 'ölçülemedi',
+};
 
 export function ItemForm({
   initial,
@@ -62,6 +78,8 @@ export function ItemForm({
   const [busy, setBusy] = useState(false);
   const [nameTouched, setNameTouched] = useState(!!initial.name);
   const [newPhoto, setNewPhoto] = useState<string | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [report, setReport] = useState<{ lines: string[]; ok: boolean } | null>(null);
 
   const set = <K extends keyof NewItem>(k: K, val: NewItem[K]) => setV((p) => ({ ...p, [k]: val }));
 
@@ -72,7 +90,48 @@ export function ItemForm({
       warmth: DEFAULTS[c].warmth,
       seasons: DEFAULTS[c].seasons,
       name: nameTouched ? p.name : '',
+      fit: null,
+      garmentLength: null,
+      sleeve: null,
     }));
+
+  /** Fotoğraftan renk/desen/kırışıklık tahmini; yeterince güvenliyse formu doldurur, hep düzeltilebilir. */
+  const runAnalysis = async (uri: string) => {
+    setAnalyzing(true);
+    setReport(null);
+    try {
+      const a: GarmentAnalysis | null = await analyzePhoto(uri);
+      if (!a || !a.usable) {
+        setReport({ ok: false, lines: [...(a?.notes ?? ['Fotoğraf otomatik okunamadı.']), 'Rengi ve türü aşağıdan seçebilirsin.'] });
+        return;
+      }
+      const lines: string[] = [];
+      const patch: Partial<NewItem> = {};
+      if (a.colorConfidence >= AUTOFILL_MIN_CONFIDENCE) {
+        patch.color = a.color;
+        lines.push(`Renk: ${COLORS[a.color].label} (%${Math.round(a.colorConfidence * 100)} emin)`);
+      } else {
+        lines.push(`Renk net okunamadı (en yakın: ${COLORS[a.color].label}); lütfen sen seç.`);
+      }
+      if (a.patternConfidence >= AUTOFILL_MIN_CONFIDENCE || a.pattern === 'duz') {
+        patch.pattern = a.pattern;
+        lines.push(`Desen: ${PATTERN_LABEL[a.pattern]}`);
+      } else {
+        lines.push(`Desen belirsiz (olası: ${PATTERN_LABEL[a.pattern]}).`);
+      }
+      if (a.wrinkle !== 'unknown') {
+        lines.push(`Kırışıklık: ${WRINKLE_LABEL[a.wrinkle]}`);
+        if (a.wrinkle === 'heavy' && (v.status === 'clean' || v.status === 'ironed')) {
+          patch.status = 'needs_ironing';
+          lines.push('Durum "Ütü bekliyor" olarak işaretlendi.');
+        }
+      }
+      setV((p) => ({ ...p, ...patch }));
+      setReport({ ok: true, lines: [...lines, ...a.notes] });
+    } finally {
+      setAnalyzing(false);
+    }
+  };
 
   const takePhoto = async (src: PhotoSource) => {
     try {
@@ -81,11 +140,16 @@ export function ItemForm({
       if (newPhoto) removePhoto(newPhoto);
       setNewPhoto(uri);
       set('photoUri', uri);
+      runAnalysis(uri);
     } catch (e) {
       Alert.alert('Fotoğraf eklenemedi', e instanceof PhotoPermissionError ? e.message : 'Bir sorun oluştu, tekrar dene.');
     }
   };
 
+  const hasFit = ['top', 'bottom', 'dress', 'outerwear'].includes(v.category);
+  const hasLength = hasFit;
+  const hasSleeve = ['top', 'dress', 'outerwear'].includes(v.category);
+  const hasFabric = v.category !== 'accessory';
   const autoName = `${COLORS[v.color].label} ${CATEGORY_LABEL[v.category].toLocaleLowerCase('tr')}`;
   const toggleSeason = (s: Season) =>
     set('seasons', v.seasons.includes(s) ? v.seasons.filter((x) => x !== s) : [...v.seasons, s]);
@@ -138,6 +202,25 @@ export function ItemForm({
           )}
         </Pressable>
         {v.photoUri ? <Button small variant="ghost" label="Fotoğrafı değiştir" icon="camera" onPress={() => takePhoto('camera')} /> : null}
+        {analyzing ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ActivityIndicator color={t.primary} />
+            <Muted>Fotoğraf okunuyor…</Muted>
+          </View>
+        ) : null}
+        {report ? (
+          <View style={{ backgroundColor: report.ok ? t.infoSoft : t.warnSoft, borderRadius: radius.md, padding: space.md, gap: 4 }}>
+            <Text style={{ color: report.ok ? t.info : t.warn, fontWeight: '700', fontSize: 13 }}>
+              {report.ok ? 'Fotoğraftan tahmin (yanlışsa aşağıdan düzelt)' : 'Otomatik okuma yapılamadı'}
+            </Text>
+            {report.lines.map((l) => (
+              <Text key={l} style={{ color: t.text, fontSize: 13 }}>• {l}</Text>
+            ))}
+          </View>
+        ) : null}
+        {v.photoUri && !analyzing ? (
+          <Button small variant="soft" label="Fotoğrafı yeniden analiz et" icon="scan-outline" onPress={() => runAnalysis(v.photoUri!)} />
+        ) : null}
       </Card>
 
       <Card>
@@ -194,6 +277,51 @@ export function ItemForm({
             <Chip key={s} label={SEASON_LABEL[s]} selected={v.seasons.includes(s)} onPress={() => toggleSeason(s)} />
           ))}
         </ChipWrap>
+      </Card>
+
+      <Card>
+        <SectionTitle>Ayrıntılar (isteğe bağlı)</SectionTitle>
+        <Muted>Bunları doldurdukça kombin önerileri iyileşir; yeniden dokununca seçim kalkar.</Muted>
+        {hasFit ? (
+          <>
+            <Text style={{ color: t.text, fontWeight: '600' }}>Kalıp</Text>
+            <ChipWrap>
+              {ALL_FITS.map((f) => (
+                <Chip key={f} label={FIT_LABEL[f]} selected={v.fit === f} onPress={() => set('fit', v.fit === f ? null : f)} />
+              ))}
+            </ChipWrap>
+          </>
+        ) : null}
+        {hasLength ? (
+          <>
+            <Text style={{ color: t.text, fontWeight: '600' }}>Boy</Text>
+            <ChipWrap>
+              {ALL_LENGTHS.map((l) => (
+                <Chip key={l} label={LENGTH_LABEL[l]} selected={v.garmentLength === l} onPress={() => set('garmentLength', v.garmentLength === l ? null : l)} />
+              ))}
+            </ChipWrap>
+          </>
+        ) : null}
+        {hasSleeve ? (
+          <>
+            <Text style={{ color: t.text, fontWeight: '600' }}>Kol</Text>
+            <ChipWrap>
+              {ALL_SLEEVES.map((l) => (
+                <Chip key={l} label={SLEEVE_LABEL[l]} selected={v.sleeve === l} onPress={() => set('sleeve', v.sleeve === l ? null : l)} />
+              ))}
+            </ChipWrap>
+          </>
+        ) : null}
+        {hasFabric ? (
+          <>
+            <Text style={{ color: t.text, fontWeight: '600' }}>Kumaş</Text>
+            <ChipWrap>
+              {ALL_FABRICS.map((f) => (
+                <Chip key={f} label={FABRIC_LABEL[f]} selected={v.fabric === f} onPress={() => set('fabric', v.fabric === f ? null : f)} />
+              ))}
+            </ChipWrap>
+          </>
+        ) : null}
       </Card>
 
       <Card>
