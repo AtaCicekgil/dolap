@@ -10,6 +10,9 @@ Kadınlar için gardırop yönetimi ve kombin önerisi. Expo (React Native) + Ty
 - **Eksikler:** Dolaba eklenince en çok yeni kombin açan parçaları hesaplar ("Bunu alırsan N kombin daha yapabilirsin").
 - **Bildirim:** Her sabah, o günün tahminine göre kombin bildirimi (Ayarlar'dan açılır).
 
+## Proje kaydı
+Durum, plan ve kararlar: [`docs/DURUM.md`](docs/DURUM.md), [`docs/PLAN.md`](docs/PLAN.md), [`docs/KAYIT.md`](docs/KAYIT.md).
+
 ## Çalıştırma
 ```bash
 npm install

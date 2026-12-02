@@ -1,0 +1,53 @@
+# Dolap – Kayıt Defteri
+
+Karar günlüğü, olaylar, değişiklik günlüğü, dış bağımlılıklar ve açık sorular.
+Yeni kayıtlar **en üste değil ilgili bölümün sonuna** eklenir. Sır (anahtar, parola) **asla** yazılmaz.
+
+## Kararlar
+| # | Tarih | Karar | Gerekçe |
+|---|---|---|---|
+| K1 | 2026-11-29 | Platform: yerel mobil uygulama (Expo / React Native, TypeScript, Expo Router) | Ata seçti. Kamera, bildirim ve mağaza dağıtımı için. |
+| K2 | 2026-11-29 | Arka uç: Supabase (şimdilik kullanılmıyor) | Ata seçti. Hesap, veritabanı, fotoğraf depolama. |
+| K3 | 2026-11-29 | Önce yerel (SQLite), sunucu sonra | Ata: "şu an yerel yap, db'yi sunucuya sonra aktarırız". Supabase şeması yerel şemayla aynı alanları taşır. |
+| K4 | 2026-11-29 | Hedef proje: `olgu2` (adı sonra değiştirilecek) — **askıda** | `olgu2` pasif; ücretsiz planda 2 aktif proje sınırı (OlguDB, Olgu Temizlik aktif) yüzünden geri yüklenemedi. Başka projeleri duraklatmak onay istiyor. Karar Ata'da. |
+| K5 | 2026-11-29 | Kombin motoru kural tabanlı ve saf TypeScript; yapay zekâ yalnızca fotoğraf tanımada | Hızlı, çevrimdışı, test edilebilir, maliyetsiz. |
+| K6 | 2026-11-29 | Eksik analizi yalnızca çekirdek kombinleri (üst+alt/elbise + ayakkabı) sayar | Sayıyı şişirmemek; "N kombin daha" anlaşılır kalsın. Aşama 3'te yeniden değerlendirilecek. |
+| K7 | 2026-11-29 | Hava durumu: Open-Meteo (anahtarsız) | Ücretsiz, anahtar gerektirmez. Konum yalnızca koordinat olarak gider. |
+| K8 | 2026-11-29 | Bildirimler yerel planlama ile (sunucu push yok) | Arka uç olmadan çalışsın. Sınır: uygulama açılınca planlanır (R5). |
+| K9 | 2026-11-29 | Paket sürümleri `node_modules/expo/bundledNativeModules.json` dosyasından alındı | `expo install` `api.expo.dev`'e ihtiyaç duyuyor, bulut ortamında engelli. Ağ ayarı genişletilmedi. |
+| K10 | 2026-12-02 | Sorumluluk Claude'da; durum/plan/kayıt bu klasörde tutulur | Ata'nın talimatı. |
+
+## Olaylar ve dersler
+| Tarih | Olay | Sonuç / ders |
+|---|---|---|
+| 2026-11-29 | Şablon kopyalanırken deponun `.git` klasörü şablonunkiyle ezildi | `origin` ve dal adı elle geri kuruldu; depoda commit olmadığı için veri kaybı yok. Şablonun "Initial commit"i geçmişte kaldı. Ders: hedef dizinde `.git` varken `cp -r` kullanma. |
+| 2026-11-29 | Şablon `LICENSE` dosyası yanlışlıkla silindi | `git checkout` ile geri alındı. |
+| 2026-11-29 | `supabase/` (Deno) dosyası eklenince `tsc` bozuldu; "temiz" denmişti | 2026-12-02'de `supabase` denetimden çıkarıldı (`4032df8`). Ders: dosya ekledikten sonra denetimi yeniden çalıştır. |
+| 2026-11-29 | `olgu2` geri yükleme reddedildi (ücretsiz proje sınırı) | Bkz. K4. Başka projeler duraklatılmadı. |
+
+## Değişiklik günlüğü
+- **2026-12-02** `4032df8` — `tsconfig`: `supabase/` tip denetiminden çıkarıldı. `docs/` klasörü eklendi (DURUM, PLAN, KAYIT).
+- **2026-11-29** `00b0cc3` — İlk sürüm: tüm ekranlar, kombin motoru + testler, yerel veritabanı, hava/bildirim servisleri, Supabase şeması ve Edge Function taslağı.
+- **2026-11-29** `5eca191` — Expo şablonunun ilk commit'i.
+
+## Ortam notları
+- Geliştirme claude.ai bulut oturumunda: telefon/emülatör yok, `api.expo.dev`, `exp.host`, `reactnative.directory` engelli (npm kayıt defteri açık).
+- Çalışma dalı: `claude/modest-hopper-r652pl`. PR açılmadı (istenmedi).
+- Bulut ortamı: "Default" (kişisel, kısıtlı ağ, değişken/gizli anahtar/kurulum betiği yok). Depoya özel ayarlar Default'a yazılmayacak; gerekirse ayrı kişisel ortam önerilecek.
+- Önemli sürümler: expo ~58.1, react-native 0.88.1, react 19.3, expo-router ~58.0.33, expo-sqlite ~58.0.18, vitest 5.x. Bağımlılıklar `--legacy-peer-deps` ile kuruldu (vitest/vite eş bağımlılık uyuşmazlığı).
+- Uygulama kimliği (geçici): `app.dolap.wardrobe` (iOS/Android). **Yayından önce karar verilmeli.**
+
+## Dış bağımlılıklar ve gereken hesaplar
+| Ne | Neden | Durum |
+|---|---|---|
+| Supabase projesi | Hesap, senkron, fotoğraf | Beklemede (K4) |
+| Anthropic API anahtarı | Fotoğraftan tanıma | Gerekli değil, Aşama 2'de |
+| Expo hesabı (EAS) | Geliştirme/üretim derlemesi | Gerekli değil, R1 olursa |
+| Apple Developer, Google Play hesabı | Mağaza yayını (ücretli) | Aşama 5 |
+
+## Açık sorular (Ata)
+- **A1** Supabase: hangi proje, hangi plan? (K4)
+- **A2** Hedef kitle yalnızca Türkçe mi, ileride çok dilli mi?
+- **A3** Marka: uygulama adı "Dolap" kesin mi (Türkiye'de aynı adla bilinen bir alışveriş uygulaması olabilir, yayın öncesi ad ve marka kontrolü gerekir), renk/ikon yönü?
+- **A4** Aşama 3'te hangi özellikler öncelikli?
+- **A5** Kullanıcı verisi için gizlilik beklentisi: fotoğraflar sunucuya yüklensin mi, yoksa yalnızca cihazda mı kalsın (otomatik tanıma fotoğrafı sunucuya/Claude'a gönderir)?

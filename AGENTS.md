@@ -39,3 +39,13 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Proje kaydı (zorunlu)
+
+Bu projenin durumu, planı ve kararları `docs/` klasöründe tutulur. Her iş bitince, commit'ten önce güncelle:
+
+- `docs/DURUM.md` – ne tamam, ne eksik, doğrulama tablosu (hangi denetim ne zaman çalıştı), bilinen sorunlar.
+- `docs/PLAN.md` – bitirme planı; biten maddeleri işaretle, yeni işleri doğru aşamaya ekle.
+- `docs/KAYIT.md` – kararlar, olaylar/dersler, değişiklik günlüğü, açık sorular. Sır (anahtar, parola) asla yazılmaz.
+
+Bir denetimi (test, tip, lint, paketleme) çalıştırmadan "temiz" ya da "geçti" yazma; tarihini `DURUM.md` tablosuna işle.
