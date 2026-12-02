@@ -29,8 +29,14 @@ Her aşamanın **çıkış ölçütü** vardır; ölçüt sağlanmadan sonraki a
 - [x] Renk, desen, kırışıklık tahmini (klasik görüntü işleme), formu otomatik doldurma, yeniden analiz (2026-12-02; sentetik testlerle).
 - [x] Ayrıntılı kıyafet kartı (kalıp, boy, kol, kumaş) ve motor kuralları.
 - [x] Manken görünümü.
+- [x] **Fotoğraftan sıfırdan 2,5D kıyafet nesnesi** (ölçü çıkar → vektör olarak üret; piksel kullanılmaz). Dolap, kombin, form önizleme ve mankende kullanılıyor (2026-12-02).
 - [ ] **Kalibrasyon (Ata + Claude):** Ata 30+ gerçek fotoğraf (farklı ışık/zemin) ile dener; yanlışlar listelenir, `vision.ts` eşikleri ve testleri güncellenir. Çiçekli desen ayrımı bu aşamada değerlendirilir (R12).
 - [ ] **2b – Parça türü tanıma (Claude, geliştirme derlemesi gerekir):** ücretsiz, cihaz içi bir görüntü etiketleyici (ör. ML Kit görüntü etiketleme gibi bir kütüphane) denenecek. Yerel (native) modül olduğu için Expo Go'da çalışmaz; EAS geliştirme derlemesi ve gerçek cihaz testi şart. Etiketler tür eşlemesi (Shoe→ayakkabı, Jeans→alt…) ile doğruluğu ölçülmeden açılmaz. Yeterli doğruluk çıkmazsa elle seçim kalır.
+- [ ] **2c – Nesne kalitesi ve 3D (Claude, gerçek cihaz/fotoğraf gerekir):**
+  - Ayakkabı, çanta, aksesuar için fotoğraftan ölçü (yan görünüm silüeti) ve topuk/bot ayrımının ölçüden yapılması (R16).
+  - Kıvrım çizgilerinin fotoğraftaki kırışıklık konumuna göre yerleştirilmesi (R20); desen sıklığı/renk ölçümünün gerçek fotoğrafla kalibrasyonu.
+  - Manken hizalama ve oran ince ayarı (R19); mankende dokunarak döndürme (hareketle eğim).
+  - **Gerçek 3D:** silüet ve ölçülerden "şişirilmiş" bir mesh üretip cihazda (ör. `expo-gl` + `three`) göstermek ücretsiz ve cihaz içi tek yol; geliştirme derlemesi ve cihaz testi gerekir. Tek fotoğraftan yapay zekâyla 3D model üretimi ücretli/bulut olduğu için yapılmaz (K11). Önce 2,5D'nin cihazda beğenilip beğenilmediğine bakılır; karar Ata'da.
 - [ ] Sanal deneme: yalnızca ücretsiz ve cihaz içi bir yol bulunursa; aksi halde ertelenir (K11). Karar Ata'da.
 
 **Çıkış ölçütü:** gerçek fotoğraflarda renk isabeti ≥ %85 (ölçülüp `DURUM.md`'ye yazılır); düşük güvende alan hiç doldurulmaz ve kullanıcıya açıkça söylenir.

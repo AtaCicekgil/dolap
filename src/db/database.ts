@@ -5,7 +5,7 @@ import * as SQLite from 'expo-sqlite';
  * böylece daha sonra sunucuya taşımak kolaydır.
  */
 const DB_NAME = 'dolap.db';
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -77,6 +77,9 @@ async function migrate(db: SQLite.SQLiteDatabase) {
         ALTER TABLE items ADD COLUMN sleeve TEXT;
         ALTER TABLE items ADD COLUMN fabric TEXT;
       `);
+    }
+    if (current < 3) {
+      await db.execAsync('ALTER TABLE items ADD COLUMN art TEXT;');
     }
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });

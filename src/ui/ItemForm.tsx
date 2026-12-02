@@ -27,6 +27,7 @@ import {
 } from '@/domain/types';
 import { AUTOFILL_MIN_CONFIDENCE, type GarmentAnalysis, type WrinkleLevel } from '@/domain/vision';
 import { analyzePhoto } from '@/services/analyze';
+import { GarmentArt } from './GarmentArt';
 import { PhotoPermissionError, pickAndStorePhoto, removePhoto, type PhotoSource } from '@/services/photos';
 import { Button, Card, Chip, ChipWrap, Muted, SectionTitle } from './components';
 import { radius, space, useTheme } from './theme';
@@ -93,6 +94,7 @@ export function ItemForm({
       fit: null,
       garmentLength: null,
       sleeve: null,
+      art: p.art ? { ...p.art, silhouette: null } : null,
     }));
 
   /** Fotoğraftan renk/desen/kırışıklık tahmini; yeterince güvenliyse formu doldurur, hep düzeltilebilir. */
@@ -100,8 +102,9 @@ export function ItemForm({
     setAnalyzing(true);
     setReport(null);
     try {
-      const a: GarmentAnalysis | null = await analyzePhoto(uri);
-      if (!a || !a.usable) {
+      const reading = await analyzePhoto(uri);
+      const a: GarmentAnalysis | null = reading?.analysis ?? null;
+      if (!reading || !a || !a.usable) {
         setReport({ ok: false, lines: [...(a?.notes ?? ['Fotoğraf otomatik okunamadı.']), 'Rengi ve türü aşağıdan seçebilirsin.'] });
         return;
       }
@@ -126,6 +129,13 @@ export function ItemForm({
           lines.push('Durum "Ütü bekliyor" olarak işaretlendi.');
         }
       }
+      // Yeni nesne için yalnızca ölçüler saklanır (piksel değil).
+      patch.art = { silhouette: reading.silhouette, secondary: a.secondaryColor, stripe: a.stripe };
+      lines.push(
+        reading.silhouette
+          ? 'Şekil ölçüldü: nesne bu ölçülerle sıfırdan çizildi.'
+          : 'Şekil ölçülemedi (zemin düz değil); varsayılan kalıpla çizildi.',
+      );
       setV((p) => ({ ...p, ...patch }));
       setReport({ ok: true, lines: [...lines, ...a.notes] });
     } finally {
@@ -221,6 +231,35 @@ export function ItemForm({
         {v.photoUri && !analyzing ? (
           <Button small variant="soft" label="Fotoğrafı yeniden analiz et" icon="scan-outline" onPress={() => runAnalysis(v.photoUri!)} />
         ) : null}
+      </Card>
+
+      <Card>
+        <SectionTitle>Dolabında böyle görünecek</SectionTitle>
+        <View style={{ alignItems: 'center', backgroundColor: t.soft, borderRadius: radius.lg, paddingVertical: space.md }}>
+          <GarmentArt
+            item={{
+              id: 'form-preview',
+              name: v.name.trim() || autoName,
+              category: v.category,
+              color: v.color,
+              pattern: v.pattern,
+              warmth: v.warmth,
+              status: v.status,
+              art: v.art ?? null,
+              fit: v.fit,
+              garmentLength: v.garmentLength,
+              sleeve: v.sleeve,
+              fabric: v.fabric,
+            }}
+            width={210}
+            height={210}
+          />
+        </View>
+        <Muted>
+          {v.art?.silhouette
+            ? 'Fotoğraftan alınan ölçülerle sıfırdan çizildi; fotoğrafın hiçbir pikseli kullanılmadı.'
+            : 'Varsayılan kalıpla çizildi. Düz zeminde fotoğraf çekersen şekil de fotoğrafa benzer.'}
+        </Muted>
       </Card>
 
       <Card>

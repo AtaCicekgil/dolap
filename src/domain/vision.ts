@@ -24,6 +24,8 @@ export interface GarmentAnalysis {
   colorConfidence: number;
   pattern: Pattern;
   patternConfidence: number;
+  /** Çizgi/ekose için yön ve periyot (parça boyutuna oranla); desen yoksa null. */
+  stripe: { orientation: 'h' | 'v' | 'both'; period: number } | null;
   wrinkle: WrinkleLevel;
   wrinkleScore: number;
   wrinkleConfidence: number;
@@ -138,7 +140,7 @@ function crossings(profile: number[], minAmp: number): number {
   return n;
 }
 
-interface Segmentation {
+export interface Segmentation {
   labs: Lab[];
   region: Uint8Array;
   confFactor: number;
@@ -149,7 +151,7 @@ interface Segmentation {
 }
 
 /** Kıyafeti arka plandan ayırır: çerçeveden arka plan rengi, beyaz dengesi, boşluk kapama, delik doldurma. */
-function segment(img: RgbaImage, notes: string[]): Segmentation {
+export function segment(img: RgbaImage, notes: string[]): Segmentation {
   const { width: w, height: h, data } = img;
   const n = w * h;
   let usedFallback = false;
@@ -274,7 +276,7 @@ export function analyzeImage(img: RgbaImage): GarmentAnalysis {
   const n = w * h;
   const notes: string[] = [];
   const unusable: GarmentAnalysis = {
-    usable: false, color: 'siyah', secondaryColor: null, colorConfidence: 0, pattern: 'duz', patternConfidence: 0,
+    usable: false, color: 'siyah', secondaryColor: null, colorConfidence: 0, pattern: 'duz', patternConfidence: 0, stripe: null,
     wrinkle: 'unknown', wrinkleScore: 0, wrinkleConfidence: 0, notes: ['Fotoğraf analiz edilemedi.'],
   };
   if (w < 16 || h < 16) return unusable;
@@ -337,6 +339,7 @@ export function analyzeImage(img: RgbaImage): GarmentAnalysis {
 
   // 5) Desen
   let pattern: Pattern = 'duz';
+  let stripe: GarmentAnalysis['stripe'] = null;
   let patternConfidence = Math.round(Math.min(1, 0.9 - (multi ? 0.5 : 0)) * confFactor * 100) / 100;
   if (multi) {
     // Satır/sütun profilleri: bir kümenin oranı çizgi boyunca ne kadar dalgalanıyor?
@@ -355,8 +358,13 @@ export function analyzeImage(img: RgbaImage): GarmentAnalysis {
     }
     const rc = crossings(rowP, 0.18);
     const cc = crossings(colP, 0.18);
-    if (rc >= 3 && cc >= 3) { pattern = 'kareli'; patternConfidence = 0.55; }
-    else if (rc >= 3 || cc >= 3) { pattern = 'cizgili'; patternConfidence = 0.6; }
+    if (rc >= 3 && cc >= 3) {
+      pattern = 'kareli'; patternConfidence = 0.55;
+      stripe = { orientation: 'both', period: Math.min(0.5, 2 / Math.max(rc, cc)) };
+    } else if (rc >= 3 || cc >= 3) {
+      pattern = 'cizgili'; patternConfidence = 0.6;
+      stripe = { orientation: rc >= 3 ? 'h' : 'v', period: Math.min(0.5, 2 / Math.max(rc, cc)) };
+    }
     else { pattern = 'desenli'; patternConfidence = 0.4; }
     patternConfidence = Math.round(patternConfidence * confFactor * 100) / 100;
   }
@@ -405,6 +413,7 @@ export function analyzeImage(img: RgbaImage): GarmentAnalysis {
     colorConfidence,
     pattern,
     patternConfidence,
+    stripe,
     wrinkle,
     wrinkleScore,
     wrinkleConfidence: Math.round(wrinkleConfidence * 100) / 100,

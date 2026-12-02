@@ -17,6 +17,7 @@ const item = (p: Partial<Item> & Pick<Item, 'category' | 'color'>): Item => ({
   garmentLength: null,
   sleeve: null,
   fabric: null,
+  art: null,
   status: 'clean',
   photoUri: null,
   favorite: false,

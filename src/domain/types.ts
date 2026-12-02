@@ -11,6 +11,13 @@ export type GarmentLength = 'kisa' | 'orta' | 'uzun';
 export type Sleeve = 'kolsuz' | 'kisa' | 'uzun';
 export type Fabric = 'pamuk' | 'keten' | 'yun' | 'triko' | 'denim' | 'deri' | 'saten' | 'sentetik';
 
+/** Fotoğraftan çıkarılan ölçüler (piksel değil, sayı). Yeni kıyafet nesnesi bunlardan çizilir. */
+export interface ArtSpec {
+  silhouette?: import('./measure').Silhouette | null;
+  secondary?: ColorKey | null;
+  stripe?: { orientation: 'h' | 'v' | 'both'; period: number } | null;
+}
+
 export type Season = 'ilkbahar' | 'yaz' | 'sonbahar' | 'kis';
 
 export type ColorKey =
@@ -33,6 +40,8 @@ export interface Item {
   garmentLength: GarmentLength | null;
   sleeve: Sleeve | null;
   fabric: Fabric | null;
+  /** Fotoğraftan çıkarılan ölçüler; yoksa varsayılan şekil çizilir */
+  art: ArtSpec | null;
   status: Status;
   photoUri: string | null;
   favorite: boolean;
@@ -45,9 +54,9 @@ export interface Item {
 
 export type NewItem = Omit<
   Item,
-  'id' | 'wornCount' | 'wornSinceWash' | 'lastWornAt' | 'createdAt' | 'favorite' | 'notes' | 'fit' | 'garmentLength' | 'sleeve' | 'fabric'
+  'id' | 'wornCount' | 'wornSinceWash' | 'lastWornAt' | 'createdAt' | 'favorite' | 'notes' | 'fit' | 'garmentLength' | 'sleeve' | 'fabric' | 'art'
 > &
-  Partial<Pick<Item, 'favorite' | 'notes' | 'fit' | 'garmentLength' | 'sleeve' | 'fabric'>>;
+  Partial<Pick<Item, 'favorite' | 'notes' | 'fit' | 'garmentLength' | 'sleeve' | 'fabric' | 'art'>>;
 
 /** Satın alınabilecek hayali parça (eksik analizi için). */
 export interface CandidateItem {

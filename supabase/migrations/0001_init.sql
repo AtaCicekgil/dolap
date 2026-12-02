@@ -15,6 +15,8 @@ create table public.items (
   garment_length text check (garment_length in ('kisa','orta','uzun')),
   sleeve text check (sleeve in ('kolsuz','kisa','uzun')),
   fabric text check (fabric in ('pamuk','keten','yun','triko','denim','deri','saten','sentetik')),
+  -- Fotoğraftan ölçülen silüet/desen sayıları (piksel değil); yeni kıyafet nesnesi bunlardan çizilir
+  art jsonb,
   status text not null default 'clean' check (status in ('clean','dirty','ironed','needs_ironing')),
   photo_path text,
   favorite boolean not null default false,

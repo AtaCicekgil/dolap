@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -12,8 +11,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS } from '@/domain/colors';
 import { CATEGORY_LABEL, STATUS_LABEL, type Category, type Item, type Status } from '@/domain/types';
+import { GarmentArt, type ArtItem } from './GarmentArt';
 import { radius, space, useTheme } from './theme';
 
 // ---------------------------------------------------------------------------
@@ -228,21 +227,9 @@ const CATEGORY_ICON: Record<Category, keyof typeof Ionicons.glyphMap> = {
 
 export const categoryIcon = (c: Category) => CATEGORY_ICON[c];
 
-/** Fotoğraf varsa onu, yoksa rengi ve kategori simgesini gösterir. */
-export function Thumb({ item, size = 72 }: { item: Pick<Item, 'photoUri' | 'color' | 'category' | 'name'>; size?: number }) {
+/** Parçanın SIFIRDAN üretilmiş nesnesi (fotoğrafın kendisi değil). */
+export function Thumb({ item, size = 72 }: { item: ArtItem; size?: number }) {
   const t = useTheme();
-  const hex = COLORS[item.color].hex;
-  const dark = ['siyah', 'lacivert', 'kahve', 'bordo', 'jean', 'mor', 'zeytin'].includes(item.color);
-  if (item.photoUri) {
-    return (
-      <Image
-        source={{ uri: item.photoUri }}
-        accessibilityLabel={item.name}
-        style={{ width: size, height: size, borderRadius: radius.md, backgroundColor: t.border }}
-        contentFit="cover"
-      />
-    );
-  }
   return (
     <View
       accessibilityLabel={item.name}
@@ -250,14 +237,13 @@ export function Thumb({ item, size = 72 }: { item: Pick<Item, 'photoUri' | 'colo
         width: size,
         height: size,
         borderRadius: radius.md,
-        backgroundColor: hex,
-        borderWidth: 1,
-        borderColor: t.border,
+        backgroundColor: t.soft,
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'hidden',
       }}
     >
-      <Ionicons name={CATEGORY_ICON[item.category]} size={size * 0.4} color={dark ? '#FFFFFFCC' : '#00000088'} />
+      <GarmentArt item={item} width={size} height={size} shadow={size >= 60} />
     </View>
   );
 }
